@@ -399,6 +399,10 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Install unzip (required by flutter-action)
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Install flutter
         uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
         with:
