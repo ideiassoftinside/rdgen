@@ -151,7 +151,19 @@ jobs:
       - name: Install imagemagick and potrace and nasm and and
         shell: bash
         run: |
-          brew install imagemagick potrace nasm cmake gcc wget ninja
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            # Mac Intel: o Homebrew nao tem mais pacotes prontos (compilaria gcc/wget do zero e estoura o tempo). Instala so o que falta.
+            export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1
+            for pair in magick:imagemagick potrace:potrace cmake:cmake ninja:ninja; do
+              command -v "${pair%%:*}" >/dev/null 2>&1 || brew install "${pair##*:}" || true
+            done
+            if ! command -v wget >/dev/null 2>&1; then
+              printf '%s\n' '#!/bin/bash' 'out=""; url=""; while [ $# -gt 0 ]; do case "$1" in -O) out="$2"; shift;; -*) ;; *) url="$1";; esac; shift; done' '[ -z "$out" ] && out="$(basename "${url%%\?*}")"' 'exec curl -fL --retry 3 -o "$out" "$url"' | sudo tee /usr/local/bin/wget >/dev/null
+              sudo chmod +x /usr/local/bin/wget
+            fi
+          else
+            brew install imagemagick potrace nasm cmake gcc wget ninja
+          fi
           echo "$(brew --prefix imagemagick)/bin" >> $GITHUB_PATH
 
       - name: Update macOS Info.plist and settings
@@ -295,7 +307,13 @@ jobs:
           
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            export HOMEBREW_NO_AUTO_UPDATE=1
+            brew install create-dmg || true
+            brew list llvm >/dev/null 2>&1 || brew install llvm || true
+          else
+            brew install llvm create-dmg
+          fi
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
@@ -606,7 +624,13 @@ jobs:
 
       - name: Install build runtime
         run: |
-          brew install llvm create-dmg nasm cmake gcc wget ninja
+          if [ "${{ matrix.job.arch }}" = "x86_64" ]; then
+            export HOMEBREW_NO_AUTO_UPDATE=1
+            brew install create-dmg || true
+            brew list llvm >/dev/null 2>&1 || brew install llvm || true
+          else
+            brew install llvm create-dmg nasm cmake gcc wget ninja
+          fi
           # pkg-config is handled in a separate step, because it may be already installed by `macos-latest`(14.7.1) runner
           if command -v pkg-config &>/dev/null; then
               echo "pkg-config is already installed"
